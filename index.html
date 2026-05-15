@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Operations Nexus Tracker</title>
+    <style>
+        :root { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f8fafc; color: #333; }
+        body { margin: 0; display: flex; height: 100vh; overflow: hidden; }
+        
+        /* Sidebar Layout (Your Routine Concept) */
+        .sidebar { width: 280px; background: #0f172a; color: #fff; padding: 25px; display: flex; flex-direction: column; box-shadow: 4px 0 10px rgba(0,0,0,0.1); overflow-y: auto; z-index: 10; }
+        .sidebar h2 { font-size: 1.2rem; color: #38bdf8; margin: 0 0 20px 0; border-bottom: 1px solid #1e293b; padding-bottom: 10px; }
+        .routine-item { padding: 12px; margin-bottom: 10px; border-radius: 6px; font-size: 13px; background: rgba(255,255,255,0.05); border-left: 4px solid transparent; transition: all 0.3s ease; color: #cbd5e1; }
+        .active-now { background: #1e293b; border-left: 4px solid #3b82f6; font-weight: bold; transform: translateX(5px); color: #fff; }
+
+        /* Main Content Area */
+        .main-content { flex: 1; padding: 30px; overflow-y: auto; display: flex; flex-direction: column; background: #f4f7f6; }
+        .container { background: #fff; padding: 25px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); width: 100%; box-sizing: border-box; }
+        
+        /* Header & Controls */
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; border-bottom: 2px solid #e2e8f0; padding-bottom: 15px; }
+        .header h1 { margin: 0; color: #1e293b; font-size: 1.8rem; }
+        #clock { color: #64748b; font-weight: bold; font-size: 1.2rem; }
+        
+        .controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 25px; }
+        .search-bar, .filter-dropdown { padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 0.9em; font-family: inherit; }
+        .search-bar { width: 250px; }
+        .search-bar:focus, .filter-dropdown:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2); }
+
+        /* Dashboard Stats */
+        .stats-container { display: flex; gap: 15px; margin-bottom: 25px; }
+        .stat-card { flex: 1; padding: 15px; border-radius: 8px; text-align: center; font-weight: bold; font-size: 1.1em; transition: 0.3s; }
+        .stat-total { background: #f8fafc; color: #475569; border: 1px solid #cbd5e1; }
+        .stat-inprogress { background: #eff6ff; color: #1e3a8a; border: 1px solid #93c5fd; }
+        .stat-complete { background: #d1fae5; color: #065f46; border: 1px solid #34d399; }
+        .stat-cancelled { background: #fee2e2; color: #991b1b; border: 1px solid #f87171; }
+        
+        /* Table Layout (My Clean Layout) */
+        table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+        th, td { padding: 14px 10px; text-align: left; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+        th { background: #f8fafc; font-weight: 600; color: #475569; position: sticky; top: 0; }
+        .ppp-text { font-size: 0.9em; line-height: 1.5; color: #334155; }
+        
+        /* Badges */
+        .badge { padding: 5px 10px; border-radius: 12px; font-size: 0.85em; font-weight: bold; display: inline-block; }
+        .badge.High { background: #EF4444; color: white; } 
+        .badge.Mid { background: #F97316; color: white; } 
+        .badge.Low { background: #EAB308; color: #451a03; } 
+        .badge-status { font-size: 0.75em; padding: 3px 8px; margin-top: 5px; }
+        .status-inprogress { background: #eff6ff; color: #1e3a8a; border: 1px solid #bfdbfe; }
+        .status-complete { background: #d1fae5; color: #065f46; border: 1px solid #a7f3d0; }
+        .status-cancelled { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+        
+        /* Buttons */
+        button { cursor: pointer; padding: 8px 14px; border: none; border-radius: 4px; font-size: 0.85em; font-weight: bold; transition: 0.2s; margin-bottom: 4px; }
+        .btn-primary { background: #38bdf8; color: #0f172a; padding: 10px 18px; font-size: 0.9em; }
+        .btn-primary:hover { background: #0284c7; color: white; }
+        .btn-backup { background: #10b981; color: white; padding: 10px 18px; }
+        .btn-import { background: #64748b; color: white; padding: 10px 18px; }
+        .btn-edit { background: #3b82f6; color: white; }
+        .btn-edit:hover { background: #2563eb; }
+        .btn-history { background: #e2e8f0; color: #475569; }
+        .btn-history:hover { background: #cbd5e1; }
+        .btn-delete { background: white; color: #b91c1c; border: 1px solid #f87171; }
+        .btn-delete:hover { background: #f87171; color: white; }
+        
+        /* Modals */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; z-index: 100; }
+        .modal-content { background: white; padding: 25px; border-radius: 8px; width: 450px; max-width: 90%; box-shadow: 0 10px 15px rgba(0,0,0,0.2); max-height: 90vh; overflow-y: auto; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 10px; }
+        .modal-header h3 { margin: 0; color: #0f172a; }
+        .close-btn { background: transparent; color: #888; font-size: 1.2em; padding: 0; }
+        
+        /* Forms */
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 0.85em; color: #475569; }
+        .form-group input, .form-group select { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 4px; box-sizing: border-box; font-family: inherit; font-size: 0.95em; }
+        
+        /* History Timeline */
+        .history-list { max-height: 400px; overflow-y: auto; }
+        .history-item { border-left: 3px solid #cbd5e1; padding-left: 12px; margin-bottom: 20px; font-size: 0.9em; line-height: 1.5; color: #334155; }
+        .history-date { font-size: 0.85em; color: #64748b; margin-bottom: 5px; font-weight: bold; display: flex; justify-content: space-between; align-items: center; }
+    </style>
+</head>
+<body>
+
+<!-- YOUR Routine Sidebar -->
+<div class="sidebar">
+    <h2>🕒 My Routine</h2>
+    <div class="routine-item" id="r1"><strong>08:00 - 08:15</strong><br>Setup & Email Reading</div>
+    <div class="routine-item" id="r3"><strong>08:45 - 08:55</strong><br>DSAM</div>
+    <div class="routine-item" id="r4"><strong>08:55 - 09:00</strong><br>Daily Task Assignment</div>
+    <div class="routine-item" id="r5"><strong>09:00 - 10:00</strong><br>Personal Task Tracker Update</div>
+    <div class="routine-item" id="r6"><strong>10:00 - 12:00</strong><br>Team Email & Ticket Review</div>
+    <div class="routine-item" id="r7"><strong>13:00 - 13:30</strong><br>Change Management Approval</div>
+    <div class="routine-item" id="r8"><strong>14:00 - 15:00</strong><br>Documentation Review</div>
+    <div class="routine-item" id="r9"><strong>15:30 - 17:00</strong><br>Team Schedule & Admin Task</div>
+</div>
+
+<div class="main-content">
+    <div class="container">
+        <div class="header">
+            <h1>Task and Project Tracker</h1>
+            <div id="clock"></div>
+        </div>
+        
+        <div class="controls">
+            <!-- Search & Filter -->
+            <input type="text" id="search-input" class="search-bar" placeholder="Search tasks..." oninput="renderApp()">
+            <select id="view-filter" class="filter-dropdown" onchange="renderApp()">
+                <option value="In Progress">View: In Progress</option>
+                <option value="Complete">View: Complete</option>
+                <option value="Cancelled">View: Cancelled</option>
+            </select>
+            
+            <!-- Core Actions -->
+            <button class="btn-primary" onclick="openModal('add')">+ Add New Task</button>
+            
+            <!-- YOUR Backup/Import Actions -->
+            <button class="btn-backup" onclick="exportData()">💾 Backup Data</button>
+            <button class="btn-import" onclick="document.getElementById('fileInput').click()">📥 Import Data</button>
+            <input type="file" id="fileInput" style="display: none;" accept=".json" onchange="importData(event)">
+        </div>
+        
+        <!-- Top Dashboard -->
+        <div class="stats-container">
+            <div class="stat-card stat-total">All Tasks: <span id="count-total">0</span></div>
+            <div class="stat-card stat-inprogress">In Progress: <span id="count-inprogress">0</span></div>
+            <div class="stat-card stat-complete">Complete: <span id="count-complete">0</span></div>
+            <div class="stat-card stat-cancelled">Cancelled: <span id="count-cancelled">0</span></div>
+        </div>
+
+        <!-- MY Clean Table -->
+        <table id="project-table">
+            <thead>
+                <tr>
+                    <th style="width: 20%;">Task/Project name</th>
+                    <th style="width: 10%;">Priority</th>
+                    <th style="width: 35%;">Current Update (PPP)</th>
+                    <th style="width: 12%;">Last Check</th>
+                    <th style="width: 23%;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- Rows rendered by JS -->
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Input Modal -->
+<div id="project-modal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="modal-title">Task Details</h3>
+            <button class="close-btn" onclick="closeModals()">✖</button>
+        </div>
+        
+        <div class="form-group">
+            <label>Task/Project name</label>
+            <input type="text" id="form-name" placeholder="e.g., Smart Shift Engine">
+        </div>
+        
+        <div class="form-group" style="display: flex; gap: 10px;">
+            <div style="flex: 1;">
+                <label>Priority Level</label>
+                <select id="form-priority">
+                    <option value="High">High Prio (Red)</option>
+                    <option value="Mid">Mid Prio (Orange)</option>
+                    <option value="Low">Low Prio (Yellow)</option>
+                </select>
+            </div>
+            <div style="flex: 1;">
+                <label>Task Status</label>
+                <select id="form-lifecycle">
+                    <option value="In Progress">In Progress</option>
+                    <option value="Complete">Complete</option>
+                    <option value="Cancelled">Cancelled</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Progress (What moved forward?)</label>
+            <input type="text" id="form-progress" placeholder="e.g., Code finalized">
+        </div>
+        <div class="form-group">
+            <label>Problem (Any blockers?)</label>
+            <input type="text" id="form-problem" placeholder="e.g., Pending manager approval">
+        </div>
+        <div class="form-group">
+            <label>Plan (Next step?)</label>
+            <input type="text" id="form-plan" placeholder="e.g., Review tomorrow">
+        </div>
+        
+        <button class="btn-primary" style="width:100%; padding: 12px; font-size: 1em;" onclick="saveProject()">Save & Archive Update</button>
+    </div>
+</div>
+
+<!-- History Modal -->
+<div id="history-modal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="history-title">Task Timeline</h3>
+            <button class="close-btn" onclick="closeModals()">✖</button>
+        </div>
+        <div id="history-content" class="history-list">
+            <!-- Historical updates injected here -->
+        </div>
+    </div>
+</div>
+
+<script>
+    let editModeId = null;
+    
+    function getToday() {
+        return new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    }
+
+    // YOUR LocalStorage Logic + MY Data Structure
+    let projects = JSON.parse(localStorage.getItem('nexusTrackerData')) || [];
+
+    // Helper: Save to memory
+    function saveToLocal() {
+        localStorage.setItem('nexusTrackerData', JSON.stringify(projects));
+    }
+
+    // YOUR Routine Clock UI Logic
+    function updateRoutineUI() {
+        const now = new Date();
+        document.getElementById('clock').innerText = now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        const time = now.getHours() * 100 + now.getMinutes();
+        
+        document.querySelectorAll('.routine-item').forEach(el => el.classList.remove('active-now'));
+        
+        if (time >= 800 && time < 815) document.getElementById('r1').classList.add('active-now');
+        else if (time >= 815 && time < 845) document.getElementById('r2').classList.add('active-now');
+        else if (time >= 845 && time < 855) document.getElementById('r3').classList.add('active-now');
+        else if (time >= 855 && time < 900) document.getElementById('r4').classList.add('active-now');
+        else if (time >= 900 && time < 1000) document.getElementById('r5').classList.add('active-now');
+        else if (time >= 1000 && time < 1200) document.getElementById('r6').classList.add('active-now');
+        else if (time >= 1300 && time < 1330) document.getElementById('r7').classList.add('active-now');
+        else if (time >= 1400 && time < 1500) document.getElementById('r8').classList.add('active-now');
+        else if (time >= 1530 && time < 1700) document.getElementById('r9').classList.add('active-now');
+    }
+
+    function getStatusClass(status) {
+        if(status === 'In Progress') return 'status-inprogress';
+        if(status === 'Complete') return 'status-complete';
+        if(status === 'Cancelled') return 'status-cancelled';
+        return '';
+    }
+
+    // Render the App
+    function renderApp() {
+        const tbody = document.querySelector("#project-table tbody");
+        tbody.innerHTML = ""; 
+        
+        const searchTerm = document.getElementById("search-input").value.toLowerCase();
+        const activeFilter = document.getElementById("view-filter").value;
+
+        let globalCounts = { Total: 0, "In Progress": 0, "Complete": 0, "Cancelled": 0 };
+        projects.forEach(p => {
+            globalCounts.Total++;
+            if(globalCounts[p.lifecycle] !== undefined) globalCounts[p.lifecycle]++;
+        });
+
+        document.getElementById("count-total").innerText = globalCounts.Total;
+        document.getElementById("count-inprogress").innerText = globalCounts["In Progress"];
+        document.getElementById("count-complete").innerText = globalCounts["Complete"];
+        document.getElementById("count-cancelled").innerText = globalCounts["Cancelled"];
+
+        const filteredProjects = projects.filter(p => {
+            const matchesStatus = p.lifecycle === activeFilter;
+            const matchesSearch = p.name.toLowerCase().includes(searchTerm) || 
+                                  p.ppp.progress.toLowerCase().includes(searchTerm) || 
+                                  p.ppp.problem.toLowerCase().includes(searchTerm);
+            return matchesStatus && matchesSearch;
+        });
+
+        filteredProjects.forEach(p => {
+            const tr = document.createElement("tr");
+            tr.innerHTML = `
+                <td>
+                    <strong>${p.name}</strong><br>
+                    <span class="badge badge-status ${getStatusClass(p.lifecycle)}">${p.lifecycle}</span>
+                </td>
+                <td><span class="badge ${p.priority}">${p.priority}</span></td>
+                <td class="ppp-text">
+                    <strong>Prog:</strong> ${p.ppp.progress}<br>
+                    <strong>Prob:</strong> ${p.ppp.problem}<br>
+                    <strong>Plan:</strong> ${p.ppp.plan}
+                </td>
+                <td style="font-size:0.85em; color:#64748b;">${p.lastUpdate}</td>
+                <td>
+                    <button class="btn-edit" onclick="openModal('edit', ${p.id})">Edit</button>
+                    <button class="btn-history" onclick="openHistory(${p.id})">History (${p.history.length})</button>
+                    <button class="btn-delete" onclick="deleteProject(${p.id})">Delete</button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    // Modal Control
+    function openModal(mode, id = null) {
+        document.getElementById("project-modal").style.display = "flex";
+        if (mode === 'add') {
+            editModeId = null;
+            document.getElementById("modal-title").innerText = "Add New Task";
+            document.getElementById("form-name").value = "";
+            document.getElementById("form-priority").value = "High";
+            document.getElementById("form-lifecycle").value = "In Progress";
+            document.getElementById("form-progress").value = "";
+            document.getElementById("form-problem").value = "";
+            document.getElementById("form-plan").value = "";
+        } else if (mode === 'edit') {
+            editModeId = id;
+            const p = projects.find(x => x.id === id);
+            document.getElementById("modal-title").innerText = "Update Task: " + p.name;
+            document.getElementById("form-name").value = p.name;
+            document.getElementById("form-priority").value = p.priority;
+            document.getElementById("form-lifecycle").value = p.lifecycle;
+            document.getElementById("form-progress").value = p.ppp.progress;
+            document.getElementById("form-problem").value = p.ppp.problem;
+            document.getElementById("form-plan").value = p.ppp.plan;
+        }
+    }
+
+    function openHistory(id) {
+        const p = projects.find(x => x.id === id);
+        document.getElementById("history-title").innerText = "Timeline: " + p.name;
+        const content = document.getElementById("history-content");
+        content.innerHTML = "";
+        
+        if (p.history.length === 0) {
+            content.innerHTML = "<p style='color:#64748b;'>No past updates found.</p>";
+        } else {
+            p.history.forEach(h => {
+                content.innerHTML += `
+                    <div class="history-item">
+                        <div class="history-date">
+                            <span>${h.date}</span>
+                            <div>
+                                <span class="badge ${h.priority}" style="font-size: 0.75em; padding: 3px 8px;">${h.priority}</span>
+                                <span class="badge badge-status ${getStatusClass(h.lifecycle)}">${h.lifecycle}</span>
+                            </div>
+                        </div>
+                        <strong>Prog:</strong> ${h.ppp.progress}<br>
+                        <strong>Prob:</strong> ${h.ppp.problem}<br>
+                        <strong>Plan:</strong> ${h.ppp.plan}
+                    </div>
+                `;
+            });
+        }
+        document.getElementById("history-modal").style.display = "flex";
+    }
+
+    function closeModals() {
+        document.getElementById("project-modal").style.display = "none";
+        document.getElementById("history-modal").style.display = "none";
+    }
+
+    // Core Actions
+    function saveProject() {
+        const name = document.getElementById("form-name").value || "Unnamed Task";
+        const priority = document.getElementById("form-priority").value;
+        const lifecycle = document.getElementById("form-lifecycle").value;
+        const progress = document.getElementById("form-progress").value || "-";
+        const problem = document.getElementById("form-problem").value || "-";
+        const plan = document.getElementById("form-plan").value || "-";
+        
+        if (editModeId === null) {
+            projects.unshift({
+                id: Date.now(), // Unique ID
+                name, priority, lifecycle, 
+                ppp: { progress, problem, plan },
+                lastUpdate: getToday(), history: []
+            });
+        } else {
+            const p = projects.find(x => x.id === editModeId);
+            p.history.unshift({
+                date: p.lastUpdate, priority: p.priority, lifecycle: p.lifecycle, ppp: { ...p.ppp }
+            });
+            p.name = name; p.priority = priority; p.lifecycle = lifecycle;
+            p.ppp.progress = progress; p.ppp.problem = problem; p.ppp.plan = plan;
+            p.lastUpdate = getToday();
+        }
+
+        saveToLocal(); // Save to memory!
+        closeModals();
+        renderApp();
+    }
+
+    function deleteProject(id) {
+        if (confirm("Are you sure you want to permanently delete this task?")) {
+            projects = projects.filter(x => x.id !== id);
+            saveToLocal(); // Save deletion to memory!
+            renderApp();
+        }
+    }
+
+    // YOUR Import/Export Logic 
+    function exportData() {
+        const data = localStorage.getItem('nexusTrackerData') || '[]';
+        const blob = new Blob([data], { type: 'application/json' });
+        const a = document.createElement('a'); 
+        a.href = URL.createObjectURL(blob);
+        a.download = `nexus_backup_${getToday().replace(/ /g, '_')}.json`; 
+        a.click();
+    }
+
+    function importData(event) {
+        const reader = new FileReader();
+        reader.onload = (e) => { 
+            try { 
+                JSON.parse(e.target.result); 
+                localStorage.setItem('nexusTrackerData', e.target.result); 
+                projects = JSON.parse(e.target.result);
+                renderApp(); 
+                alert("Data successfully imported!");
+            } catch(err) { 
+                alert("Invalid backup file."); 
+            } 
+        };
+        if(event.target.files[0]) reader.readAsText(event.target.files[0]);
+        event.target.value = ''; // Reset input
+    }
+
+    // Boot up
+    updateRoutineUI();
+    renderApp();
+    setInterval(updateRoutineUI, 10000); // Check clock every 10s
+</script>
+</body>
+</html>
